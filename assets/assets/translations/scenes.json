@@ -1,0 +1,93 @@
+{
+  "0": {
+    "image": "assets/images/f23.jpg",
+    "ratio": 1.3333333333333333,
+    "zone": 1,
+    "links": []
+  },
+  "1": {
+    "image": "assets/images/f21.jpg",
+    "ratio": 1.3333333333333333,
+    "zone": 2,
+    "links": []
+  },
+  "2": {
+    "image": "assets/artworks/milagrosa.jpg",
+    "ratio": 0.6388888888888888,
+    "zone": 3,
+    "links": []
+  },
+  "3": {
+    "image": "assets/images/f18.jpg",
+    "ratio": 1.3333333333333333,
+    "zone": 4,
+    "links": []
+  },
+  "4": {
+    "image": "assets/images/f19.jpg",
+    "ratio": 1.3333333333333333,
+    "zone": 5,
+    "links": []
+  },
+  "5": {
+    "image": "assets/images/f15.jpg",
+    "ratio": 1.3333333333333333,
+    "zone": 6,
+    "links": []
+  },
+  "6": {
+    "image": "assets/images/f12.jpg",
+    "ratio": 1.3333333333333333,
+    "zone": 7,
+    "links": []
+  },
+  "7": {
+    "image": "assets/images/f10.jpg",
+    "ratio": 1.3333333333333333,
+    "zone": 8,
+    "links": [
+      8,
+      9
+    ]
+  },
+  "8": {
+    "image": "assets/images/left.png",
+    "ratio": 1.3042291950886766,
+    "zone": 9,
+    "links": [
+      7
+    ]
+  },
+  "9": {
+    "image": "assets/images/right.png",
+    "ratio": 2.0816733067729083,
+    "zone": 10,
+    "links": [
+      7
+    ]
+  },
+  "10": {
+    "image": "assets/images/f13.jpg",
+    "ratio": 1.3333333333333333,
+    "zone": 6,
+    "links": []
+  },
+  "11": {
+    "image": "assets/images/f11.jpg",
+    "ratio": 1.3333333333333333,
+    "zone": 7,
+    "links": []
+  },
+  "12": {
+    "image": "assets/images/f20.jpg",
+    "ratio": 1.3333333333333333,
+    "zone": 2,
+    "links": []
+  },
+  "-3": {
+    "image": "assets/panoramas/sala.png",
+    "ratio": 2.0,
+    "zone": 0,
+    "links": []
+  }
+}

@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="es"><head><!-- AMM20 --><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Museo ng Medalya Milagrosa · 360°</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#081935;color:#fff;font:15px system-ui;overflow:hidden}
+canvas{width:100%;height:100%;position:fixed;touch-action:none;cursor:grab;outline:none}canvas:active{cursor:grabbing}
+header,footer{position:fixed;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:6px;pointer-events:none}
+header{top:12px}header span{color:#fbfbf0;letter-spacing:1.2px;text-transform:uppercase;font-size:11px;background:#081935db;border-radius:20px;padding:8px 14px}
+footer{bottom:0;padding:26px 6px max(10px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#071a34dc)}
+button{pointer-events:auto;cursor:pointer;border:1px solid #ffffff66;border-radius:28px;background:#081935e8;color:#fff;padding:0 14px;height:44px;min-width:44px;font:18px system-ui}
+button:hover,#home{background:#8ee5ea;color:#081935}#home{font-size:14px;font-weight:600}
+#hint{position:fixed;top:44%;margin:0;left:50%;transform:translate(-50%,-50%);width:max-content;max-width:85%;text-align:center;background:#081935dd;border-radius:16px;padding:12px;pointer-events:none;transition:opacity .35s}
+@media(max-height:350px){header{top:4px}footer{padding:6px}}
+.pin,#toggle{position:fixed;width:44px;padding:0}
+.pin{transform:translate(-50%,-50%);font:bold 20px Georgia;border:2px solid ivory;box-shadow:0 2px 9px #0008}
+.pin:hover,.pin:focus-visible{background:#8ee5ea;color:#081935}
+#toggle{right:8px;top:6px;font-size:23px}
+header{padding:0 56px;text-align:center}
+dialog{background:#fbfbf0;color:#081935;width:min(92vw,760px);border:0;border-radius:20px;padding:0;max-height:94vh}
+dialog::backdrop{background:#020d21c9}
+article{padding:16px;text-align:center}
+h2{margin:4px 0 12px;font: bold 25px Georgia}
+small{letter-spacing:1px;text-transform:uppercase;color:#00516a}
+#real{width:100%;max-height:60vh;object-fit:contain;background:#081935;border-radius:12px}
+#dismiss{margin-top:10px;font-size:15px;min-width:130px}
+#hint{z-index:1}dialog:focus{outline:none}
+#edit{position:fixed;top:7px;left:6px;font-size:14px;background:#8ee5ea;color:#081935}
+#aim{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;color:#fff;font-size:34px;text-shadow:0 1px 4px black}
+#tool{width:min(94%,505px);padding:16px}#tool button{font-size:14px;margin:3px;padding:0 10px;height:38px}
+#tool select,#tool input{width:100%;padding:8px;font-size:16px;margin:5px 0}
+#tool p{margin:6px 0}#tool hr{border:0;border-top:1px solid #adcacc}
+#save{background:#006474}#save:disabled{opacity:.5}#msg{font-weight:bold;color:#00516a}
+@media(max-width:550px){header{display:none}}
+.pin{font-size:15px;overflow:hidden}
+details{margin:8px 0;padding:8px;background:#e2f1ef;border-radius:12px}summary{cursor:pointer;font-weight:bold}#tool{overscroll-behavior:contain}#tool h2,#report,header span{overflow-wrap:anywhere}
+#first19{position:fixed;right:7px;top:58px;font-size:22px}.pin.arrow{background:#8ee5ea;color:#081935;font:bold 30px system-ui;border:2px solid white}
+canvas{transition:opacity .18s}header span{max-width:55vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#translations20{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:6px}
+#translations20 input{border-radius:7px;border:1px solid #75989c}#stats20{font-size:13px;color:#00516a}
+@media(max-width:550px){header{display:flex;top:12px}header span{max-width:42vw;text-transform:none;letter-spacing:0}}
+</style></head>
+<body><canvas id="view" tabindex="0"></canvas>
+<header><span id="badge"></span></header><p id="hint" role="status"></p>
+<div id="markers"></div><button id="toggle"></button>
+<dialog id="photo" aria-labelledby="heading"><article><small id="credit"></small><h2 id="heading"></h2><img id="real"><p id="error" hidden></p><br><button id="dismiss" autofocus></button></article></dialog>
+<footer><button id="minus">−</button><button id="home"></button><button id="plus">+</button><button id="full">⛶</button></footer>
+<button id="first19" hidden>↶</button><button id="edit" hidden>Editar</button><span id="aim" hidden>⊕</span>
+<dialog id="tool"><h2>Visita 360°</h2>
+<p id="msg" role="status"></p>
+<div hidden id="pending192" style="padding:10px;background:#d8f4f4;border-radius:12px"><input id="scene192" type="text" maxlength="70" placeholder="Nombre de la nueva escena" aria-label="Nombre de la nueva escena"><button id="accept192">Crear escena</button><button id="cancel192">Cancelar</button></div>
+<p>Gira la sala hasta situar la cruz sobre el objeto. Vuelve a Gestionar para añadir o mover un punto.</p>
+<button id="back">Orientar la vista</button><button id="preview">Vista visitante</button><hr>
+<details open><summary>Espacios y orientación</summary>
+<select id="scene" aria-label="Escena"></select>
+<button id="visit">Abrir</button><button id="rename">Nombres · 6 idiomas</button><button id="drop">Eliminar actual</button>
+<button id="initial">Hacer inicial</button><button id="angle">Fijar encuadre actual</button>
+<p>Añadir escena desde el dispositivo</p><input type="file" id="extra" accept="image/jpeg,image/png,image/webp">
+<button id="drive">Elegir de Drive</button></details>
+<details id="section20"><summary>Nombres de la escena</summary>
+<p id="balance20"></p><div id="translations20"></div>
+<button id="suggest20">Completar con sugerencias</button><button id="apply20">Aplicar nombres</button></details>
+<p id="stats20"></p><details><summary>Flechas de desplazamiento</summary>
+<p>Sitúa la cruz en el suelo mirando hacia el destino. Para volver, añade otra flecha desde la otra escena.</p>
+<select id="dest" aria-label="Destino"></select><button id="connect">Añadir flecha</button>
+<select id="arrows" aria-label="Flechas"></select><button id="shift">Mover a la cruz</button><button id="unlink">Quitar flecha</button>
+</details>
+<details><summary>Versiones y publicación</summary>
+<button id="review">Revisar</button><button id="cloud">Guardar versión en Sheets</button>
+<button id="history">Recuperar versión</button><button id="release">Exportar para publicar</button>
+<p id="report"></p></details>
+<label>Obra del catálogo<select id="works"></select></label>
+<button id="add">+ Añadir en la cruz</button><hr>
+<label>Punto de la esfera<select id="list"></select></label>
+<button id="find">Localizar</button><button id="move">Mover a la cruz</button><button id="link">Vincular a la obra elegida</button><button id="remove">Quitar</button><hr>
+<button id="save">Guardar localmente</button><button id="export">Exportar JSON</button>
+<details><summary>Importar un recorrido completo</summary>
+<p>El JSON reemplaza todas las escenas del borrador.</p>
+<input id="file" type="file" accept=".json">
+<button id="restore">Recuperar la versión del proyecto</button></details></dialog><script>
+'use strict';
+const interface21=new URLSearchParams(location.search).get('ui')==='EN';
+const dict21={"↶": "↶", "Editar": "Edit", "⊕": "⊕", "Visita 360°": "360° tour", "Crear escena": "Create scene", "Cancelar": "Cancel", "Gira la sala hasta situar la cruz sobre el objeto. Vuelve a Gestionar para añadir o mover un punto.": "Turn the view to centre the crosshair on the object. Open Manage to add or move a marker.", "Orientar la vista": "Adjust view", "Vista visitante": "Visitor preview", "Espacios y orientación": "Spaces and orientation", "Abrir": "Open", "Nombres · 6 idiomas": "Names · 6 languages", "Eliminar actual": "Delete current scene", "Hacer inicial": "Set as start", "Fijar encuadre actual": "Save current view", "Añadir escena desde el dispositivo": "Add a scene from this device", "Elegir de Drive": "Choose from Drive", "Nombres de la escena": "Scene names", "Completar con sugerencias": "Fill in suggested names", "Aplicar nombres": "Apply names", "Flechas de desplazamiento": "Navigation arrows", "Sitúa la cruz en el suelo mirando hacia el destino. Para volver, añade otra flecha desde la otra escena.": "Position the crosshair on the floor towards the destination. Add a second arrow in the other scene for the return trip.", "Añadir flecha": "Add arrow", "Mover a la cruz": "Move to crosshair", "Quitar flecha": "Remove arrow", "Versiones y publicación": "Versions and publishing", "Revisar": "Review", "Guardar versión en Sheets": "Save version to Sheets", "Recuperar versión": "Restore version", "Exportar para publicar": "Export for publication", "Obra del catálogo": "Catalogue artwork", "+ Añadir en la cruz": "+ Add at crosshair", "Punto de la esfera": "Scene marker", "Localizar": "Locate", "Vincular a la obra elegida": "Link to selected artwork", "Quitar": "Remove", "Guardar localmente": "Save locally", "Exportar JSON": "Export JSON", "Importar un recorrido completo": "Import a complete tour", "El JSON reemplaza todas las escenas del borrador.": "The JSON file replaces all scenes in the draft.", "Recuperar la versión del proyecto": "Restore project version", "Nombre de la nueva escena": "New scene name", "Escena": "Scene", "Destino": "Destination", "Flechas": "Arrows", "Recorrido incompatible": "Incompatible tour", "Inicio o identificadores incorrectos": "Invalid start or IDs", "Revisa el nombre de la escena": "Check scene name", "Imagen incompatible": "Unsupported image", "Orientación incorrecta": "Invalid orientation", "Punto incorrecto": "Invalid marker", "Enlace incorrecto": "Invalid link", "Índice de imágenes incorrecto": "Invalid image index", "Falta una imagen": "Missing image", "Traducción no válida": "Invalid translation", " / 6 · Si falta un nombre se muestra el español.": " / 6 · Missing names are shown in Spanish.", "Indica el nombre en español.": "Enter the Spanish name.", " Cambios aplicados. Guarda el borrador.": " Changes applied. Save your draft.", " escenas · ": " scenes · ", " fotos distintas · JSON ": " distinct photos · JSON ", " MB de 24 MB para Google.": " MB of the 24 MB limit for Google.", "SHA-256": "SHA-256", " · sin ficha": " · no record", "Sin guardar · ": "Unsaved · ", " puntos": " markers", "Gestionar": "Manage", "¿Quitar este punto de la esfera? La ficha se conserva.": "Remove this marker from the scene? The record will be kept.", "Cambio pendiente de guardar": "Change pending", "Cambios pendientes": "Pending changes", "Guardado en este navegador": "Saved in this browser", "No se pudo guardar. Exporta una copia.": "Could not save. Export a backup.", "Sin ficha: ": "Missing records: ", "Sin acceso desde el inicio: ": "Unreachable from the start: ", "Todas las escenas son accesibles y las fichas existen en este catálogo.": "All scenes are accessible and all records exist in this catalogue.", " Nombres pendientes · ": " Missing names · ", "Conserva al menos una escena.": "Keep at least one scene.", "¿Eliminar ": "Delete ", " y las flechas que llegan a ella?": " and the arrows leading to it?", "Añade otra escena primero.": "Add another scene first.", "¿Quitar la flecha?": "Remove this arrow?", "Abrir esta versión": "Open this version", "Versión recibida. Sustituirá el borrador actual.": "Version received. It will replace the current draft.", "Foto recibida · Escribe el nombre de la escena": "Photo received · Enter a scene name", "Escribe un nombre para continuar.": "Enter a name to continue.", "Preparando la vista…": "Preparing view…", "Escena activa · ": "Active scene · ", " · Guarda localmente": " · Save locally", "No se pudo leer la foto": "Could not read the photo", "¿Has revisado los derechos y los datos visibles en todas las fotos? Se exportan las imágenes y posiciones.": "Have you checked permissions and visible information in all photos? Images and positions will be exported.", "Revisa ": "Check ", "Guarda el JSON como web/visita360.json antes de compilar. No se ha publicado en Internet.": "Save the JSON as web/visita360.json before building. It has not been published online.", "Abre Administración en localhost.": "Open Administration on localhost.", "La versión supera 24 MB. Exporta una copia local.": "Version exceeds 24 MB. Export a local copy.", "Permite las ventanas emergentes.": "Allow pop-ups.", "Comprueba en Google el código ": "Check the code in Google ", "Versión guardada en Google. Guarda también el borrador local.": "Version saved in Google. Save your local draft too.", " · Aún sin recibir la foto. Si ya la enviaste, prueba Seleccionar archivo.": " · Still waiting for the photo. If you have already sent it, try Choose file.", "Se requiere una esfera 2:1": "A 2:1 sphere is required", "Textura demasiado grande": "Texture too large", "¿Cambiar el borrador? Exporta primero si deseas conservarlo.": "Replace the draft? Export it first if you want to keep a copy.", "Selecciona una copia JSON": "Choose a JSON backup", "No se pudo abrir. ": "Could not open. ", "El borrador no se pudo recuperar. Se abrirá la versión del proyecto.": "Could not recover the draft. Opening the project version."};
+function ui21(word){return interface21&&Object.hasOwn(dict21,word)?dict21[word]:word}
+if(interface21){
+ const root=document.getElementById('tool');
+ root.lang='en';
+ const walk=document.createTreeWalker(root,4);
+ while(walk.nextNode()){const node=walk.currentNode;node.nodeValue=ui21(node.nodeValue)}
+ for(const input of root.querySelectorAll('input,select')){
+ for(const key of ['placeholder','aria-label'])if(input.hasAttribute(key))input.setAttribute(key,ui21(input.getAttribute(key)))
+ }
+ document.getElementById('edit').textContent='Edit';
+}
+const strings={
+ES:['Recreación con IA','Arrastra para mirar alrededor','Centrar','Alejar','Acercar','Pantalla completa','No se pudo abrir el visor. Usa la vista 2D.'],
+EN:['AI reconstruction','Drag to look around','Recenter','Zoom out','Zoom in','Full screen','Viewer unavailable. Use the 2D view.'],
+FR:['Reconstitution par IA','Faites glisser pour explorer','Recentrer','Zoom arrière','Zoom avant','Plein écran','Visionneuse indisponible. Utilisez la vue 2D.'],
+PT:['Recriação com IA','Arraste para explorar','Centrar','Afastar','Aproximar','Ecrã inteiro','Visor indisponível. Use a vista 2D.'],
+IT:['Ricostruzione con IA','Trascina per esplorare','Centra','Riduci','Ingrandisci','Schermo intero','Visore non disponibile. Usa la vista 2D.'],
+PL:['Rekonstrukcja z użyciem AI','Przeciągnij, aby się rozejrzeć','Wyśrodkuj','Oddal','Przybliż','Pełny ekran','Widok niedostępny. Wybierz widok 2D.']};
+const $=id=>document.getElementById(id);
+const lang=new URLSearchParams(location.search).get('lang'),t=strings[lang]||strings.EN;
+document.documentElement.lang=(strings[lang]?lang:'EN').toLowerCase();
+$('badge').textContent='360°  ·  '+'Manila';$('hint').textContent=t[1];$('home').textContent=t[2];
+['home','minus','plus','full'].forEach((id,n)=>{$(id).title=t[n+2];$(id).setAttribute('aria-label',t[n+2])});
+$('view').setAttribute('aria-label',t[1]);
+let timer;
+function failure(){clearTimeout(timer);$('hint').textContent=t[6];$('hint').style.opacity=1}
+window.addEventListener('error',failure);
+
+const c=document.querySelector('canvas'),g=c.getContext('webgl'),img=new Image();let a=0,b=0,f=85;
+if(!g){failure();throw Error('WebGL')}
+const p=g.createProgram();
+function shader(t,s){const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(o));g.attachShader(p,o)}
+shader(g.VERTEX_SHADER,'attribute vec2 pos;varying vec2 v;void main(){v=pos;gl_Position=vec4(pos,0.,1.);}');
+shader(g.FRAGMENT_SHADER,`precision highp float;varying vec2 v;uniform vec4 cam;uniform sampler2D pano;
+void main(){vec3 d=normalize(vec3(v.x*cam.w*cam.z,v.y*cam.z,1.));
+float y=d.y*cos(cam.y)+d.z*sin(cam.y);float z=d.z*cos(cam.y)-d.y*sin(cam.y);
+gl_FragColor=texture2D(pano,vec2(.5+(atan(d.x,z)+cam.x)/6.2831853,.5-asin(clamp(y,-1.,1.))/3.14159265));}`);
+g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(g.getProgramInfoLog(p));g.useProgram(p);const buf=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,buf);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);let i=g.getAttribLocation(p,'pos');g.enableVertexAttribArray(i);g.vertexAttribPointer(i,2,g.FLOAT,false,0,0);const loc=g.getUniformLocation(p,'cam');g.bindTexture(g.TEXTURE_2D,g.createTexture());
+const labels=({
+ES:['Cama','Vitrina roja','Figura sobre el pedestal','Fotografía del museo','Cerrar','Mostrar puntos','Ocultar puntos','No se pudo cargar la fotografía.'],
+EN:['Bed','Red display case','Figure on the pedestal','Museum photograph','Close','Show points','Hide points','Could not load the photograph.'],
+FR:['Lit','Vitrine rouge','Figurine sur le socle','Photographie du musée','Fermer','Afficher les points','Masquer les points','Photo indisponible.'],
+PT:['Cama','Vitrina vermelha','Figura sobre o pedestal','Fotografia do museu','Fechar','Mostrar pontos','Ocultar pontos','Fotografia indisponível.'],
+IT:['Letto','Vetrina rossa','Figura sul piedistallo','Fotografia del museo','Chiudi','Mostra punti','Nascondi punti','Foto non disponibile.'],
+PL:['Łóżko','Czerwona gablota','Figurka na postumencie','Zdjęcie z muzeum','Zamknij','Pokaż punkty','Ukryj punkty','Nie udało się wczytać zdjęcia.']
+})[lang]||['Bed','Red display case','Figure on the pedestal','Museum photograph','Close','Show points','Hide points','Photo unavailable.'];
+let visible=true,ready=false;
+const modal=$('photo'),toggle=$('toggle');
+$('dismiss').textContent=labels[4];
+$('dismiss').onclick=()=>modal.close();
+modal.onclick=e=>{if(e.target===modal)modal.close()};
+$('error').textContent=labels[7];
+$('real').onerror=()=>{$('error').hidden=false;$('real').hidden=true};
+const host=window.frameElement,items=JSON.parse(host?.getAttribute('data-items')||'{}');
+const admin=false;
+const points=[],key='amm20-manila';
+let model,editing=false,dirty=false;
+function validate19(o){
+ const fail=m=>{throw Error(m)};
+ const pos=p=>p&&[p.u,p.v].every(n=>Number.isFinite(n)&&n>=0&&n<=1);
+ const text=(s,n)=>typeof s==='string'&&s.trim()&&s.length<=n;
+ if(!o||o.version!==19||!Array.isArray(o.scenes)||!o.scenes.length||o.scenes.length>60)fail(ui21("Recorrido incompatible"));
+ const ids=new Set(o.scenes.map(s=>s.id));
+ if(!ids.has(o.start)||ids.size!==o.scenes.length)fail(ui21("Inicio o identificadores incorrectos"));
+ for(const s of o.scenes){
+  if(!text(s.id,80)||!/^[-a-zA-Z0-9_]+$/.test(s.id)||!text(s.name,70))fail(ui21("Revisa el nombre de la escena"));
+  if(typeof s.image!=='string'||!(s.image==='manila16.jpg'||/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s.image)))fail(ui21("Imagen incompatible"));
+  if(!Array.isArray(s.view)||s.view.length!==3||!s.view.every(Number.isFinite)||Math.abs(s.view[1])>1.571||s.view[2]<32||s.view[2]>110)fail(ui21("Orientación incorrecta"));
+  if(!Array.isArray(s.pins)||s.pins.length>500||s.pins.some(p=>!pos(p)||!text(p.code,128)))fail(ui21("Punto incorrecto"));
+  if(!Array.isArray(s.links)||s.links.length>100||s.links.some(p=>!pos(p)||p.to===s.id||!ids.has(p.to)))fail(ui21("Enlace incorrecto"));
+ }
+ return o
+}
+function reachable19(o){
+ const seen=new Set([o.start]);
+ for(const id of seen)for(const p of o.scenes.find(s=>s.id===id).links)seen.add(p.to);
+ return o.scenes.filter(s=>!seen.has(s.id)).map(s=>s.name)
+}
+const langs20=['ES','EN','FR','PT','PL','IT'];
+function unpack20(obj){
+ if(obj.version===20){
+  if(!Array.isArray(obj.photos)||obj.photos.length>60||!Array.isArray(obj.scenes)||obj.scenes.length>60)throw Error(ui21("Índice de imágenes incorrecto"));
+  obj={version:19,start:obj.start,scenes:obj.scenes.map(s=>{
+   if(!Number.isInteger(s.image)||typeof obj.photos[s.image]!=='string')throw Error(ui21("Falta una imagen"));
+   return {...s,image:obj.photos[s.image]}
+  })}
+ }
+ validate19(obj);
+ for(const s of obj.scenes){
+  if(s.names!==undefined&&(!s.names||typeof s.names!=='object'||Array.isArray(s.names)||Object.entries(s.names).some(([k,v])=>!langs20.includes(k)||typeof v!=='string'||v.length>70)))throw Error(ui21("Traducción no válida"));
+ }
+ return obj
+}
+function pack20(o){
+ const photos=[];
+ const scenes=o.scenes.map(s=>{
+  let i=photos.indexOf(s.image);if(i<0)i=photos.push(s.image)-1;
+  return {...s,image:i}
+ });
+ return {version:20,start:o.start,scenes,photos}
+}
+const defaults20={
+ 'Manila':['Manila','Manila','Manille','Manila','Manila','Manila'],
+ 'Vista hacia la Virgen':['Vista hacia la Virgen','View towards Our Lady','Vue vers la Vierge','Vista para Nossa Senhora','Widok na Matkę Bożą','Vista verso la Madonna'],
+ 'Vista hacia el altar':['Vista hacia el altar','View towards the altar','Vue vers l’autel','Vista para o altar','Widok na ołtarz','Vista verso l’altare']
+};
+function title20(s,l=lang){return s.names?.[l]||s.name}
+function names20(s){
+ if(!s.names)s.names={ES:s.name};
+}
+function fields20(){
+ const labels=['Español','English','Français','Português','Polski','Italiano'];
+ const area=$('translations20');area.replaceChildren();
+ langs20.forEach((l,i)=>{
+ const box=document.createElement('label'),input=document.createElement('input');
+ box.textContent=labels[i];input.type='text';input.maxLength=70;input.id='name20'+l;
+ input.placeholder=model.name;input.value=model.names?.[l]||'';
+ box.append(input);area.append(box)
+ });
+ $('suggest20').hidden=!Object.hasOwn(defaults20,model.name);
+ $('balance20').textContent=langs20.filter(l=>model.names?.[l]).length+ui21(" / 6 · Si falta un nombre se muestra el español.");
+}
+$('suggest20').onclick=()=>langs20.forEach((l,i)=>{const input=$('name20'+l);if(!input.value.trim())input.value=defaults20[model.name][i]});
+$('apply20').onclick=()=>{
+ const names={};
+ for(const l of langs20){const v=$('name20'+l).value.trim();if(v)names[l]=v}
+ if(!names.ES){$('balance20').textContent=ui21("Indica el nombre en español.");return}
+ model.names=names;model.name=names.ES;changed();$('balance20').textContent+=ui21(" Cambios aplicados. Guarda el borrador.")
+};
+function size20(){
+ const packed=pack20(tour);
+ const size=new Blob([JSON.stringify(packed)]).size;
+ $('stats20').textContent=tour.scenes.length+ui21(" escenas · ")+packed.photos.length+ui21(" fotos distintas · JSON ")+(size/1e6).toFixed(2)+ui21(" MB de 24 MB para Google.");
+}
+let base20=null;
+async function same20(s){
+ if(!s.image.startsWith('data:image/jpeg;base64,')||s.image.length!==10634655)return;
+ try{
+ if(!base20)base20=fetch('./manila16.jpg',{cache:'no-store'}).then(r=>r.arrayBuffer()).then(async b=>{
+ const hash=await crypto.subtle.digest('SHA-256',b);
+ return Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('')
+ });
+ const hash=await base20;
+ if(hash!=='3fa18aa2704cfbf51d032392652c481273cc1133239e0693f514d06091012725')return;
+ const bytes=Uint8Array.from(atob(s.image.split(',')[1]),x=>x.charCodeAt(0));
+ const h=await crypto.subtle.digest('SHA-256',bytes);
+ if(Array.from(new Uint8Array(h),x=>x.toString(16).padStart(2,'0')).join('')===hash)s.image='manila16.jpg'
+ }catch{}
+}
+function db(mode,value,scope=key){
+ return new Promise((ok,bad)=>{
+ const req=indexedDB.open(scope,1);
+ req.onupgradeneeded=()=>req.result.createObjectStore('data');
+ req.onerror=()=>bad(req.error);
+ req.onsuccess=()=>{
+ const d=req.result,tr=d.transaction('data',mode),s=tr.objectStore('data');
+ const r=mode==='readonly'?s.get('draft'):s.put(value,'draft');
+ tr.oncomplete=()=>{d.close();ok(r.result)};tr.onabort=()=>{d.close();bad(tr.error)}
+ }})
+}
+const select=$('works'),list=$('list'),msg=$('msg');
+for(const [k,v] of Object.entries(items))select.add(new Option(k+' · '+v,k));
+function render(){
+ $('report').textContent='';
+ points.length=0;$('markers').replaceChildren();list.replaceChildren();
+ for(const [i,p] of model.pins.entries()){
+  const known=Object.hasOwn(items,p.code);
+  const name=known?p.code+' · '+items[p.code]:p.code+ui21(" · sin ficha");
+  list.add(new Option(name,String(i)));
+  if(!known&&!editing)continue;
+  const el=document.createElement('button');
+  el.hidden=true;el.className='pin';el.textContent=editing?p.code:'i';el.title=name;
+  el.setAttribute('aria-label',name);
+  el.onclick=async()=>{
+   if(editing){list.value=String(i);select.value=p.code;panel();return}
+   if(document.fullscreenElement)await document.exitFullscreen();
+   fingers.clear();host?.dispatchEvent(new CustomEvent('ammPiece',{detail:p.code}))
+  };
+  $('markers').append(el);points.push({...p,el});
+ }
+ menus();updatePoints()
+}
+function panel(){
+ $('tool').hidden=false;
+ $('save').disabled=!dirty;
+ msg.textContent=(dirty?ui21("Sin guardar · "):'')+model.pins.length+ui21(" puntos");
+ if(!$('tool').open)$('tool').showModal()
+}
+function closeTool(){$('tool').close()}
+function mode(v){editing=v;$('aim').hidden=!v;$('edit').textContent=v?ui21("Gestionar"):ui21("Editar");render()}
+$('edit').hidden=!admin;
+$('edit').onclick=()=>{if(!ready)return;if(!editing)mode(true);panel()};
+$('back').onclick=closeTool;
+$('preview').onclick=()=>{mode(false);closeTool()};
+$('find').onclick=()=>{
+ const p=model.pins[list.selectedIndex];if(!p)return;
+ a=(p.u-.5)*2*Math.PI;b=(.5-p.v)*Math.PI;f=55;closeTool();draw()
+};
+function change(action){
+ const i=list.selectedIndex,code=select.value;
+ if(action!=='add'&&i<0)return;
+ if((action==='add'||action==='link')&&!code)return;
+ const pos={u:((a/(2*Math.PI)+.5)%1+1)%1,v:.5-b/Math.PI};
+ if(action==='add'){if(model.pins.length>=500)return;model.pins.push({code,...pos})}
+ if(action==='link')model.pins[i].code=code;
+ if(action==='move')Object.assign(model.pins[i],pos);
+ if(action==='remove'){if(!confirm(ui21("¿Quitar este punto de la esfera? La ficha se conserva.")))return;model.pins.splice(i,1)}
+ dirty=true;render();list.selectedIndex=action==='add'?model.pins.length-1:Math.min(i,model.pins.length-1);
+ msg.textContent=ui21("Cambio pendiente de guardar");$('save').disabled=false
+}
+for(const id of ['move','add','remove','link'])$(id).onclick=()=>change(id);
+$('save').onclick=async()=>{
+ const copy=JSON.stringify(pack20(tour));
+ try{await db('readwrite',pack20(tour));dirty=JSON.stringify(pack20(tour))!==copy;$('save').disabled=!dirty;msg.textContent=dirty?ui21("Cambios pendientes"):ui21("Guardado en este navegador")}
+ catch{msg.textContent=ui21("No se pudo guardar. Exporta una copia.")}
+};
+$('export').onclick=()=>{
+ const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(pack20(tour))],{type:'application/json'}));
+ link.download='visita360.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000)
+};
+let tour,sequence=0;
+const sceneBy=id=>tour.scenes.find(s=>s.id===id);
+function migrate(o){
+ if(o?.version===16)o={version:19,start:'manila',scenes:[{id:'manila',name:'Manila',view:[0,0,85],links:[],image:o.image,pins:o.pins}]};
+ return unpack20(o)
+}
+$('first19').title={ES:'Volver al inicio',EN:'Return to start',PT:'Voltar ao início',FR:'Revenir au début',IT:'Torna all’inizio',PL:'Wróć na początek'}[lang]||'Start';
+$('first19').onclick=()=>travel(tour.start);
+function menus(){
+ fields20();size20();
+ $('first19').hidden=model.id===tour.start;
+
+ for(const id of ['scene','dest','arrows'])$(id).replaceChildren();
+ for(const s of tour.scenes){
+  $('scene').add(new Option((s.id===tour.start?'★ ':'')+title20(s),s.id));
+  if(s!==model)$('dest').add(new Option(title20(s),s.id));
+ }
+ $('scene').value=model.id;
+ $('badge').textContent='360° · '+title20(model);
+ $('tool').querySelector('h2').textContent=title20(model);
+ model.links.forEach((p,i)=>{
+  const title='➜ '+title20(sceneBy(p.to));
+  $('arrows').add(new Option(title,String(i)));
+  const el=document.createElement('button');el.className='pin arrow';el.hidden=true;el.title=title;
+  el.setAttribute('aria-label',title);el.textContent='⌃';
+  el.onclick=()=>{if(editing){$('arrows').selectedIndex=i;$('arrows').parentElement.open=true;panel()}else travel(p.to)};
+  $('markers').append(el);points.push({...p,el});
+ })
+}
+function changed(){
+ dirty=true;render();panel()
+}
+function report(){
+ const missing=tour.scenes.flatMap(s=>s.pins.filter(p=>!Object.hasOwn(items,p.code)).map(p=>s.name+' · '+p.code));
+ const unreachable=reachable19(tour);
+ const problems=[];
+ if(missing.length)problems.push(ui21("Sin ficha: ")+missing.join(', '));
+ if(unreachable.length)problems.push(ui21("Sin acceso desde el inicio: ")+unreachable.join(', '));
+ $('report').textContent=problems.join('. ')||ui21("Todas las escenas son accesibles y las fichas existen en este catálogo.");
+ const absent=tour.scenes.map(s=>[s.name,langs20.filter(l=>!s.names?.[l])]).filter(a=>a[1].length);
+ if(absent.length)$('report').textContent+=ui21(" Nombres pendientes · ")+absent.map(([n,l])=>n+' ('+l.join(', ')+')').join(' / ');
+ return !problems.length
+}
+function message19(e){msg.textContent=e.message||String(e);if(!$('tool').open)alert(msg.textContent)}
+async function travel(id){
+ try{await loadScene(sceneBy(id));closeTool()}catch(e){message19(e)}
+}
+$('visit').onclick=()=>travel($('scene').value);
+$('rename').onclick=()=>{$('section20').open=true;$('section20').scrollIntoView({block:'nearest'})};
+$('angle').onclick=()=>{model.view=[a,b,f];changed()};
+$('initial').onclick=()=>{tour.start=model.id;changed()};
+$('drop').onclick=async()=>{
+ if(tour.scenes.length===1)return message19(ui21("Conserva al menos una escena."));
+ const old=model.id;
+ if(!confirm(ui21("¿Eliminar ")+model.name+ui21(" y las flechas que llegan a ella?")))return;
+ const newer=tour.scenes.filter(s=>s.id!==old).map(s=>({...s,links:s.links.filter(l=>l.to!==old)}));
+ try{await load({version:19,start:tour.start===old?newer[0].id:tour.start,scenes:newer});changed()}catch(e){message19(e)}
+};
+function center19(){return {u:((a/(2*Math.PI)+.5)%1+1)%1,v:.5-b/Math.PI}}
+$('connect').onclick=()=>{
+ const to=$('dest').value;if(!to||!sceneBy(to)||to===model.id)return message19(ui21("Añade otra escena primero."));
+ if(model.links.length>=100)return;
+ model.links.push({to,...center19()});changed()
+};
+$('shift').onclick=()=>{const l=model.links[$('arrows').selectedIndex];if(l){Object.assign(l,center19());changed()}};
+$('unlink').onclick=()=>{const i=$('arrows').selectedIndex;if(i>=0&&confirm(ui21("¿Quitar la flecha?"))){model.links.splice(i,1);changed()}};
+let pending192=null;
+function stage192(data,history=false){
+ pending192={data,history};
+ const form=$('pending192');
+ form.hidden=false;
+ $('scene192').hidden=history;
+ $('scene192').value='';
+ $('accept192').textContent=history?ui21("Abrir esta versión"):ui21("Crear escena");
+ msg.textContent=history?ui21("Versión recibida. Sustituirá el borrador actual."):ui21("Foto recibida · Escribe el nombre de la escena");
+ const tool=$('tool');
+ if(!tool.open)tool.showModal();
+ tool.scrollTop=0
+}
+function discard192(){
+ pending192=null;$('pending192').hidden=true
+}
+$('cancel192').onclick=()=>{discard192();panel()};
+$('accept192').onclick=async()=>{
+ const p=pending192;if(!p)return;
+ const name=$('scene192').value.trim();
+ if(!p.history&&!name){msg.textContent=ui21("Escribe un nombre para continuar.");return}
+ $('accept192').disabled=$('cancel192').disabled=true;
+ try{
+ msg.textContent=ui21("Preparando la vista…");
+ if(p.history){await load(JSON.parse(p.data));changed()}
+ else{
+ const s={id:crypto.randomUUID(),name,image:p.data,view:[0,0,85],pins:[],links:[]};
+ names20(s);await same20(s);const next=validate19({...tour,scenes:[...tour.scenes,s]});
+ await loadScene(s,next);changed()
+ }
+ discard192();msg.textContent=ui21("Escena activa · ")+model.name+ui21(" · Guarda localmente")
+ }catch(e){message19(e)}
+ finally{$('accept192').disabled=$('cancel192').disabled=false}
+};
+function create19(image){stage192(image)}
+$('extra').onchange=e=>{
+ const file=e.target.files[0];e.target.value='';if(!file)return;
+ const reader=new FileReader();reader.onload=()=>create19(reader.result);reader.onerror=()=>message19(ui21("No se pudo leer la foto"));reader.readAsDataURL(file)
+};
+$('review').onclick=report;
+$('release').onclick=async()=>{
+ try{
+ if(!report())return;
+ if(!confirm(ui21("¿Has revisado los derechos y los datos visibles en todas las fotos? Se exportan las imágenes y posiciones.")))return;
+ for(const image of pack20(tour).photos){const s=tour.scenes.find(x=>x.image===image);const img=new Image();img.src=image;await img.decode();if(Math.abs(img.width/img.height-2)>.025)throw Error(ui21("Revisa ")+s.name)}
+ $('export').click();$('report').textContent=ui21("Guarda el JSON como web/visita360.json antes de compilar. No se ha publicado en Internet.")
+ }catch(e){message19(e)}
+};
+async function load(o){const next=migrate(o);for(const s of next.scenes){names20(s);await same20(s)}await loadScene(next.scenes.find(s=>s.id===next.start),next)}
+async function loadScene(o,next=tour){
+ const id=++sequence;
+ if(ready&&model?.image===o.image){tour=next;model=o;[a,b,f]=o.view;render();resize();return}
+ const source=new Image();source.src=o.image;await source.decode();
+ if(Math.abs(source.width/source.height-2)>.025)throw Error(ui21("Se requiere una esfera 2:1"));
+ if(id!==sequence)return;const tex=document.createElement('canvas');tex.width=Math.min(8192,g.getParameter(g.MAX_TEXTURE_SIZE),2**Math.floor(Math.log2(source.width)));tex.height=tex.width/2;
+ tex.getContext('2d').drawImage(source,0,0,tex.width,tex.height);
+ c.style.opacity=.2;
+ await new Promise(resolve=>setTimeout(resolve,160));
+ if(id!==sequence){c.style.opacity=1;return}
+ c.style.opacity=1;
+ g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,tex);
+ if(g.getError()!==g.NO_ERROR)throw Error(ui21("Textura demasiado grande"));
+ g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);
+ g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);
+ tour=next;model=o;ready=true;[a,b,f]=o.view;render();resize();
+ clearTimeout(timer);timer=setTimeout(()=>$('hint').style.opacity=0,2200)
+}
+async function base(){return (await fetch('./visita360.json',{cache:'no-store'})).json()}
+async function replaceScene(file){
+ if(!confirm(ui21("¿Cambiar el borrador? Exporta primero si deseas conservarlo.")))return;
+ try{
+ let o;
+ if(!file)o=await base();
+ else if(file.name.toLowerCase().endsWith('.json'))o=JSON.parse(await file.text());
+ else throw Error(ui21("Selecciona una copia JSON"));
+ await load(o);dirty=true;panel()
+ }catch(e){msg.textContent=ui21("No se pudo abrir. ")+e.message}
+}
+$('restore').onclick=()=>replaceScene();
+$('file').onchange=e=>{const file=e.target.files[0];e.target.value='';if(file)replaceScene(file)};
+(async()=>{
+ try{
+ const saved=false?(await db('readonly').catch(()=>null)||await db('readonly',null,'amm19-manila').catch(()=>null)||await db('readonly',null,'amm16-manila').catch(()=>null)):null;
+ if(saved){try{await load(saved);dirty=saved.version!==20;return}catch{if(admin)alert(ui21("El borrador no se pudo recuperar. Se abrirá la versión del proyecto."))}}
+ await load(await base())
+ }catch{failure()}
+})();
+function project(u,v,a,b,f,w,h){
+ const angle=(u-.5)*2*Math.PI-a,lat=(.5-v)*Math.PI;
+ const x=Math.sin(angle)*Math.cos(lat),y=Math.sin(lat),z=Math.cos(angle)*Math.cos(lat);
+ const depth=z*Math.cos(b)+y*Math.sin(b);
+ if(depth<=0)return null;
+ const k=h/(2*depth*Math.tan(f*Math.PI/360));
+ return [w/2+x*k,h/2-(y*Math.cos(b)-z*Math.sin(b))*k];
+}
+function updatePoints(){
+ for(const {el,u,v} of points){
+  const pos=ready&&(visible||editing)&&project(u,v,a,b,f,innerWidth,innerHeight);
+  el.hidden=!pos||pos[0]<22||pos[0]>innerWidth-22||pos[1]<62||pos[1]>innerHeight-22||
+   (pos[1]>innerHeight-80&&Math.abs(pos[0]-innerWidth/2)<145);
+  if(!el.hidden){el.style.left=pos[0]+'px';el.style.top=pos[1]+'px'}
+ }
+}
+function toggleLabel(){
+ toggle.title=labels[visible?6:5];toggle.setAttribute('aria-label',toggle.title);
+ toggle.textContent=visible?'◉':'○';
+}
+toggleLabel();toggle.onclick=()=>{visible=!visible;toggleLabel();updatePoints()};
+function draw(){f=Math.max(32,Math.min(f,110));b=Math.min(1.57,Math.max(-1.57,b));g.uniform4f(loc,a,b,Math.tan(f*Math.PI/360),c.width/c.height);g.drawArrays(g.TRIANGLES,0,3);updatePoints()}
+function resize(){const r=Math.min(2,devicePixelRatio);c.width=innerWidth*r;c.height=innerHeight*r;g.viewport(0,0,c.width,c.height);draw()}
+window.onresize=resize;
+const fingers=new Map();
+const distance=()=>{const [u,v]=fingers.values();return Math.hypot(u.x-v.x,u.y-v.y)};
+c.onpointerdown=e=>{
+ c.focus();c.setPointerCapture(e.pointerId);fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+};
+c.onpointermove=e=>{
+ const last=fingers.get(e.pointerId);if(!last)return;
+ const pinch=fingers.size===2,old=pinch?distance():0;
+ fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pinch){f*=Math.max(1,old)/Math.max(1,distance())}
+ else if(fingers.size===1){
+ const k=f*.018/Math.max(1,innerHeight);
+ a-=(e.clientX-last.x)*k;b+=(e.clientY-last.y)*k;
+ }
+ draw()
+};
+c.onpointerup=c.onpointercancel=c.onlostpointercapture=e=>fingers.delete(e.pointerId);
+c.onwheel=e=>{e.preventDefault();f+=e.deltaY*.04;draw()};
+$('home').onclick=()=>{if(model){[a,b,f]=model.view;draw()}};
+$('plus').onclick=()=>{f-=10;draw()};$('minus').onclick=()=>{f+=10;draw()};
+$('full').hidden=!document.fullscreenEnabled;
+$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('full').hidden=true}};
+window.onkeydown=e=>{if(modal.open||$("tool").open)return;
+ if(e.key==='ArrowLeft')a-=.12;else if(e.key==='ArrowRight')a+=.12;
+ else if(e.key==='ArrowUp')b+=.12;else if(e.key==='ArrowDown')b-=.12;
+ else if(e.key==='+')f-=10;else if(e.key==='-')f+=10;else return;
+ e.preventDefault();draw()
+};
+c.addEventListener('webglcontextlost',e=>{e.preventDefault();failure()});
+c.addEventListener('webglcontextrestored',()=>location.reload());
+</script></body></html>
