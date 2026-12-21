@@ -147,7 +147,7 @@ function validate19(o){
  if(!ids.has(o.start)||ids.size!==o.scenes.length)fail(ui21("Inicio o identificadores incorrectos"));
  for(const s of o.scenes){
   if(!text(s.id,80)||!/^[-a-zA-Z0-9_]+$/.test(s.id)||!text(s.name,70))fail(ui21("Revisa el nombre de la escena"));
-  if(typeof s.image!=='string'||!(s.image==='manila16.jpg'||/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s.image)))fail(ui21("Imagen incompatible"));
+  if(typeof s.image!=='string'||!(s.image==='manila16.jpg'||/* AMM39 */ /^panos39[/]p[0-9]+[.](jpg|png|webp)$/.test(s.image)||/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s.image)))fail(ui21("Imagen incompatible"));
   if(!Array.isArray(s.view)||s.view.length!==3||!s.view.every(Number.isFinite)||Math.abs(s.view[1])>1.571||s.view[2]<32||s.view[2]>110)fail(ui21("Orientación incorrecta"));
   if(!Array.isArray(s.pins)||s.pins.length>500||s.pins.some(p=>!pos(p)||!text(p.code,128)))fail(ui21("Punto incorrecto"));
   if(!Array.isArray(s.links)||s.links.length>100||s.links.some(p=>!pos(p)||p.to===s.id||!ids.has(p.to)))fail(ui21("Enlace incorrecto"));
@@ -416,24 +416,79 @@ $('release').onclick=async()=>{
  }catch(e){message19(e)}
 };
 async function load(o){const next=migrate(o);for(const s of next.scenes){names20(s);await same20(s)}await loadScene(next.scenes.find(s=>s.id===next.start),next)}
-async function loadScene(o,next=tour){
- const id=++sequence;
- if(ready&&model?.image===o.image){tour=next;model=o;[a,b,f]=o.view;render();resize();return}
- const source=new Image();source.src=o.image;await source.decode();
- if(Math.abs(source.width/source.height-2)>.025)throw Error(ui21("Se requiere una esfera 2:1"));
- if(id!==sequence)return;const tex=document.createElement('canvas');tex.width=Math.min(8192,g.getParameter(g.MAX_TEXTURE_SIZE),2**Math.floor(Math.log2(source.width)));tex.height=tex.width/2;
+/* AMM41 START */
+const preview41={"manila16.jpg":"preview41/430815955d88e36324dea6e136fff061d2bc38f9-1.jpg"};
+const tiny41=new Map(),full41=new Map();
+let warm41,sharp41=false;
+function image41(path,small=false,low=false){
+ const cache=small?tiny41:full41;
+ if(cache.has(path))return cache.get(path);
+ const im=new Image();im.decoding='async';im.fetchPriority=low?'low':'high';im.src=path;
+ const job=im.decode().then(()=>{
+  if(!im.width||!im.height||Math.abs(im.width/im.height-2)>.025)throw Error('360° · 2:1');
+  return im
+ }).catch(err=>{if(cache.get(path)===job)cache.delete(path);throw err});
+ cache.set(path,job);
+ while(cache.size>(small?4:1))cache.delete(cache.keys().next().value);
+ return job
+}
+function texture41(source){
+ const tex=document.createElement('canvas');
+ tex.width=Math.min(8192,g.getParameter(g.MAX_TEXTURE_SIZE),2**Math.floor(Math.log2(source.width)));
+ tex.height=tex.width/2;
  tex.getContext('2d').drawImage(source,0,0,tex.width,tex.height);
- c.style.opacity=.2;
- await new Promise(resolve=>setTimeout(resolve,160));
- if(id!==sequence){c.style.opacity=1;return}
- c.style.opacity=1;
  g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,tex);
+ tex.width=0;
  if(g.getError()!==g.NO_ERROR)throw Error(ui21("Textura demasiado grande"));
  g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);
  g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);
- tour=next;model=o;ready=true;[a,b,f]=o.view;render();resize();
- clearTimeout(timer);timer=setTimeout(()=>$('hint').style.opacity=0,2200)
 }
+function next41(o,id){
+ warm41=setTimeout(()=>{
+  if(id!==sequence||document.hidden)return;
+  const net=navigator.connection;
+  if(net&&(net.saveData||['slow-2g','2g','3g'].includes(net.effectiveType)))return;
+  for(const link of o.links){
+   const s=sceneBy(link.to),path=s&&preview41[s.image];
+   if(path&&!tiny41.has(path)){image41(path,true,true).catch(()=>{});break}
+  }
+ },900)
+}
+async function loadScene(o,next=tour){
+ const id=++sequence;clearTimeout(warm41);$('hint').onclick=null;$('hint').style.pointerEvents='none';$('hint').textContent=t[1];
+ const same=ready&&model?.image===o.image;
+ function display(sharp){
+  sharp41=sharp;tour=next;model=o;ready=true;[a,b,f]=o.view;render();resize();
+  clearTimeout(timer);timer=setTimeout(()=>$('hint').style.opacity=0,2200)
+ }
+ if(same&&sharp41){display(true);next41(o,id);return}
+ let shown=false;
+ if(same){display(false);shown=true}
+ const path=preview41[o.image];
+ if(!shown&&path&&!full41.has(o.image)){
+  try{
+   const small=await image41(path,true);
+   if(id!==sequence)return;
+   texture41(small);display(false);shown=true
+  }catch{}
+ }
+ if(id!==sequence)return;
+ try{
+  const source=await image41(o.image);
+  if(id!==sequence)return;
+  texture41(source);
+  if(shown){sharp41=true;draw()}else display(true);
+  next41(o,id)
+ }catch(err){
+  if(id!==sequence)return;
+  if(!shown)throw err;
+  full41.delete(o.image);
+  clearTimeout(timer);$('hint').textContent=({ES:'Vista previa · toca para reintentar HD',EN:'Preview · tap to retry HD',FR:'Aperçu · réessayer en HD',PT:'Prévia · tentar HD',IT:'Anteprima · riprova in HD',PL:'Podgląd · ponów HD'})[lang]||'Preview · retry HD';
+  $('hint').style.opacity=1;$('hint').style.pointerEvents='auto';
+  $('hint').onclick=()=>{if(id===sequence)loadScene(o,next)}
+ }
+}
+/* AMM41 END */
 async function base(){return (await fetch('./visita360.json',{cache:'no-store'})).json()}
 async function replaceScene(file){
  if(!confirm(ui21("¿Cambiar el borrador? Exporta primero si deseas conservarlo.")))return;
