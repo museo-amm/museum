@@ -1,19 +1,49 @@
 (() => {
  const files=new Set(["media29/m1.png","media29/m2.jpg"]);
  const cache=new Map();
- async function read(key){
-   const response=await fetch(new URL(key,document.baseURI),{credentials:'omit'});
+ async function read(key,low=false){
+   const response=await fetch(new URL(key,document.baseURI),{credentials:'omit',priority:low?'low':'auto'});
    if(!response.ok)throw Error('image');
    const bytes=new Uint8Array(await response.arrayBuffer());
    let raw='';
    for(let i=0;i<bytes.length;i+=16384)raw+=String.fromCharCode(...bytes.subarray(i,i+16384));
    return btoa(raw);
  }
+ /* AMM42 START */
+ const variants42={"media29/m1.png":{"next":"media29/m2.jpg","small":"gallery42/cb669a99d73840c0c7bb4a7696861b799d051e55-475-1.webp","large":"gallery42/cb669a99d73840c0c7bb4a7696861b799d051e55-475-1.webp"},"media29/m2.jpg":{"next":"","small":"","large":""}},seen42=new Set(),cache42=new Map();
+ let timer42;
+ function choose42(key){
+  const m=variants42[key];
+  if(!m||seen42.has(key))return key;
+  return ((window.innerWidth<=760||navigator.connection?.saveData)?m.small:m.large)||key
+ }
+ function load42(path,low=false){
+  if(cache42.has(path))return cache42.get(path);
+  const job=read(path,low).catch(()=>{if(cache42.get(path)===job)cache42.delete(path);return ''});
+  cache42.set(path,job);
+  while(cache42.size>5)cache42.delete(cache42.keys().next().value);
+  return job
+ }
  window.ammThumbRead=async key=>{
-   if(!files.has(key))return '';
-   if(!cache.has(key))cache.set(key,read(key).catch(()=>{cache.delete(key);return ''}));
-   return cache.get(key);
+  if(!files.has(key))return '';
+  const path=choose42(key);seen42.add(key);
+  let result=await load42(path);
+  if(!result&&path!==key)result=await load42(key);
+  if(!result&&path===key&&variants42[key]){
+   const m=variants42[key],alt=m.large||m.small;
+   if(alt)result=await load42(alt)
+  }
+  const next=variants42[key]?.next;
+  clearTimeout(timer42);
+  if(result&&next&&files.has(next))timer42=setTimeout(()=>{
+   const n=navigator.connection;
+   if(document.hidden||n?.saveData||['slow-2g','2g','3g'].includes(n?.effectiveType))return;
+   const path=choose42(next);
+   if(path!==next&&!cache42.has(path))load42(path,true)
+  },700);
+  return result
  };
+ /* AMM42 END */
 })();
 (() => {
   const tracks=new Map();
