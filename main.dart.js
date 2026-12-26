@@ -88194,7 +88194,7 @@ a=A.lU(A.aBK(a,A.iD(i,i,B.ct,i,i,i,i,i,i,i,i,g?15:12,i,i,i,i,1.35,!0,i,i,i,i,i,i
 n=A.id(i,A.hO(A.c([a,A.a4o("assets/logos/bicentenario.jpg",B.H,i,i,e?59:77,"1830 \u2013 2030",i)],a1),B.W,B.a1,B.ay,0),B.r,B.k,i,i,i,i,i,new A.aH(b,6,b,6),i,i,i)
 m=g&&h>=950
 if(g)l=e?84:112
-else l=h<360?50:66
+else l=h<360?70:92
 b=e?135:167
 a=g?344:398
 k=B.c.cF(f-b,a,1/0)
